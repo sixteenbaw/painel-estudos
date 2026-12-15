@@ -51,7 +51,7 @@
 
   .main{flex:1;min-width:0;display:flex;flex-direction:column}
   .banner{margin:16px 20px 0;border-radius:var(--radius);overflow:hidden;position:relative;
-    background:linear-gradient(120deg,var(--accent-soft),var(--chip));border:1px solid var(--accent-soft);box-shadow:var(--sh);animation:fade .5s ease}
+    background:linear-gradient(120deg,var(--accent-soft),var(--chip));background-size:cover;background-position:center;border:1px solid var(--accent-soft);box-shadow:var(--sh);animation:fade .5s ease}
   .banner .inner{display:flex;align-items:center;gap:18px;padding:20px 24px;min-height:120px}
   .banner h2{font-size:25px;color:var(--ink)}
   .banner p{color:var(--chip-ink);font-size:15px;margin-top:2px}
@@ -59,6 +59,10 @@
   .banner .art{flex:none;display:flex;align-items:center;justify-content:center}
   .banner .art img{width:118px;height:88px;object-fit:cover;border-radius:16px;border:3px solid #fff;box-shadow:var(--sh)}
   .banner .art svg{animation:floaty 4.5s ease-in-out infinite}
+  .banner.hasphoto{border-color:rgba(0,0,0,.12)}
+  .banner.hasphoto .inner{min-height:168px;align-items:flex-end}
+  .banner.hasphoto .art{display:none}
+  .banner.hasphoto h2,.banner.hasphoto p{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.55)}
 
   .content{padding:20px;display:flex;flex-direction:column;gap:16px;max-width:1120px;width:100%}
   .topcard{position:absolute;top:14px;right:14px;background:#fff;border:1px solid var(--line);border-radius:14px;
@@ -474,9 +478,10 @@ function go(v){$$('.view').forEach(x=>x.classList.remove('show'));$('#v-'+v).cla
 
 let selDate=new Date();selDate.setHours(0,0,0,0);
 const greetWord=()=>({f:'Bem-vinda',m:'Bem-vindo',n:'Bem-vinde'}[S.pref.genero]||'Bem-vindo');
-function renderBannerArt(){const el=$('#bannerArt');
-  if(S.pref.photo){el.innerHTML=`<img src="${S.pref.photo}" alt="">`;}
-  else{el.innerHTML=`<svg width="124" height="92" viewBox="0 0 270 104" fill="none" style="color:var(--primary)" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+function renderBannerArt(){const el=$('#bannerArt'),banner=document.querySelector('.banner');
+  if(S.pref.photo){banner.classList.add('hasphoto');banner.style.backgroundImage=`linear-gradient(90deg,rgba(16,26,20,.62),rgba(16,26,20,.18)),url("${S.pref.photo}")`;el.innerHTML='';return;}
+  banner.classList.remove('hasphoto');banner.style.backgroundImage='';
+  {el.innerHTML=`<svg width="124" height="92" viewBox="0 0 270 104" fill="none" style="color:var(--primary)" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M10 92 H260" stroke="currentColor" opacity=".3"/>
     <rect x="22" y="62" width="44" height="11" rx="2" fill="currentColor" fill-opacity=".14"/>
     <rect x="28" y="51" width="38" height="11" rx="2" fill="currentColor" fill-opacity=".22"/>
