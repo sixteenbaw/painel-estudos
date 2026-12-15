@@ -68,6 +68,10 @@
   .banner.hasphoto .inner{min-height:var(--bannerH,170px);align-items:flex-end}
   .banner.hasphoto .art{display:none}
   .banner.hasphoto h2,.banner.hasphoto p{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.55)}
+  .banner .cover{position:absolute;inset:0;z-index:0}
+  .banner .cover img{width:100%;height:100%;object-fit:cover;display:block}
+  .banner .cover::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,22,18,.60),rgba(14,22,18,.12))}
+  .banner .inner{position:relative;z-index:1}.banner .topcard{z-index:3}
 
   .content{padding:20px;display:flex;flex-direction:column;gap:16px;max-width:1160px;width:100%}
   .topcard{position:absolute;top:14px;right:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;
@@ -328,6 +332,7 @@
 
   <main class="main">
     <div class="banner">
+      <div class="cover" id="bannerCover"></div>
       <div class="topcard">
         <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span id="tcDate"></span></div>
         <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="tcDays"></span></div>
@@ -413,10 +418,15 @@
         <div class="grid g2">
           <div class="pcard">
             <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Perfil</h4>
-            <div class="field"><label>Foto do topo (capa)</label>
-              <div class="photopick"><span id="prefPhoto" class="ph">👤</span>
-                <label class="sbtn ghost" style="cursor:pointer">Escolher foto<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>
-                <button class="sbtn danger" onclick="removePhoto()">Remover</button></div>
+            <div class="field"><label>Foto de perfil (círculo) — pode ser GIF</label>
+              <div class="photopick"><span id="prefAvatar" class="ph" style="border-radius:50%">👤</span>
+                <label class="sbtn ghost" style="cursor:pointer">Escolher<input type="file" accept="image/*" style="display:none" onchange="pickImg(this,false,'avatar')"></label>
+                <button class="sbtn danger" onclick="removeImg('avatar',false)">Remover</button></div>
+            </div>
+            <div class="field"><label>Foto de capa (banner) — pode ser GIF</label>
+              <div class="photopick"><span id="prefPhoto" class="ph">🖼️</span>
+                <label class="sbtn ghost" style="cursor:pointer">Escolher<input type="file" accept="image/*" style="display:none" onchange="pickImg(this,false,'photo')"></label>
+                <button class="sbtn danger" onclick="removeImg('photo',false)">Remover</button></div>
             </div>
             <div class="field"><label>Seu nome</label><input id="pName" oninput="pset('name',this.value)"></div>
             <div class="field row2">
@@ -579,6 +589,25 @@ S.materias.forEach(m=>{S.grades[m.id]=S.grades[m.id]||[];S.faltas[m.id]=S.faltas
 S.aulas.forEach(a=>{if(!a.id)a.id=uid();});
 const mat=id=>S.materias.find(m=>m.id===id)||{nome:'—',color:'#999'};
 
+/* ===== imagens (IndexedDB — cabe GIF grande) ===== */
+let IMG={photo:null,avatar:null};
+const IDB='painel_img';
+function idbOpen(){return new Promise((res,rej)=>{const q=indexedDB.open(IDB,1);q.onupgradeneeded=()=>q.result.createObjectStore('img');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}
+function idbSet(k,v){return idbOpen().then(db=>new Promise((res,rej)=>{const t=db.transaction('img','readwrite');t.objectStore('img').put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>rej(t.error);}));}
+function idbGet(k){return idbOpen().then(db=>new Promise(res=>{const t=db.transaction('img','readonly'),rq=t.objectStore('img').get(k);rq.onsuccess=()=>res(rq.result||null);rq.onerror=()=>res(null);})).catch(()=>null);}
+function idbDel(k){return idbOpen().then(db=>new Promise(res=>{const t=db.transaction('img','readwrite');t.objectStore('img').delete(k);t.oncomplete=()=>res();t.onerror=()=>res();})).catch(()=>{});}
+function setImg(kind,data){return idbSet(kind,data).then(()=>{IMG[kind]=data;return true;}).catch(()=>{alert('Não consegui salvar essa imagem (muito grande?). Tenta uma menor.');return false;});}
+function pickImg(input,onb,kind){const f=input.files[0];if(!f)return;
+  const anim=/gif|webp|apng/i.test(f.type)||/\.(gif|webp|apng)$/i.test(f.name);const r=new FileReader();
+  r.onload=e=>{const done=()=>{refreshHeader();if(onb)onbRender();else renderPrefs();};
+    if(anim){setImg(kind,e.target.result).then(ok=>{if(ok)done();});return;}
+    const img=new Image();img.onload=()=>{const max=kind==='avatar'?320:1400,sc=Math.min(1,max/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);setImg(kind,c.toDataURL('image/jpeg',0.86)).then(ok=>{if(ok)done();});};
+    img.onerror=()=>setImg(kind,e.target.result).then(ok=>{if(ok)done();});img.src=e.target.result;};
+  r.readAsDataURL(f);}
+function removeImg(kind,onb){idbDel(kind);IMG[kind]=null;refreshHeader();if(onb)onbRender();else renderPrefs();}
+
 function hex2hsl(H){let r=parseInt(H.slice(1,3),16)/255,g=parseInt(H.slice(3,5),16)/255,b=parseInt(H.slice(5,7),16)/255;
   let mx=Math.max(r,g,b),mn=Math.min(r,g,b),h,s,l=(mx+mn)/2;
   if(mx===mn){h=s=0;}else{let d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);
@@ -622,9 +651,9 @@ function go(v){$$('.view').forEach(x=>x.classList.remove('show'));$('#v-'+v).cla
 let selDate=new Date();selDate.setHours(0,0,0,0);
 const greetWord=()=>({f:'Bem-vinda',m:'Bem-vindo',n:'Bem-vinde'}[S.pref.genero]||'Bem-vindo');
 const timeGreet=()=>{const h=new Date().getHours();return h<12?['Bom dia','☀️']:h<18?['Boa tarde','🌤️']:['Boa noite','🌙'];};
-function renderBannerArt(){const el=$('#bannerArt'),banner=document.querySelector('.banner');
-  if(S.pref.photo){banner.classList.add('hasphoto');banner.style.backgroundImage=`linear-gradient(90deg,rgba(16,26,20,.62),rgba(16,26,20,.18)),url("${S.pref.photo}")`;el.innerHTML='';return;}
-  banner.classList.remove('hasphoto');banner.style.backgroundImage='';
+function renderBannerArt(){const el=$('#bannerArt'),banner=document.querySelector('.banner'),cover=$('#bannerCover');
+  if(IMG.photo){banner.classList.add('hasphoto');cover.innerHTML=`<img src="${IMG.photo}" alt="">`;el.innerHTML='';return;}
+  banner.classList.remove('hasphoto');cover.innerHTML='';
   el.innerHTML=`<svg width="124" height="92" viewBox="0 0 270 104" fill="none" style="color:var(--primary)" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M10 92 H260" stroke="currentColor" opacity=".3"/>
     <rect x="22" y="62" width="44" height="11" rx="2" fill="currentColor" fill-opacity=".14"/><rect x="28" y="51" width="38" height="11" rx="2" fill="currentColor" fill-opacity=".22"/><rect x="24" y="40" width="46" height="11" rx="2" fill="currentColor" fill-opacity=".14"/>
@@ -636,7 +665,7 @@ function renderBannerArt(){const el=$('#bannerArt'),banner=document.querySelecto
 function refreshHeader(){const p=S.pref,now=new Date();
   document.documentElement.style.setProperty('--bannerH',(p.bannerH||170)+'px');
   $('#brandName').textContent=p.brand;$('#brandCourse').textContent=p.course;$('#brandHi').textContent=greetWord()+' ao';
-  const av=$('#brandAv');if(p.photo){av.src=p.photo;av.style.display='block';}else av.style.display='none';
+  const av=$('#brandAv');if(IMG.avatar){av.src=IMG.avatar;av.style.display='block';}else av.style.display='none';
   const[gw,gi]=timeGreet();$('#greet').textContent=`${gw}, ${p.name||'Estudante'}! ${gi}`;$('#frase').textContent=p.frase;
   if($('#phTag')){$('#phTag').textContent=[p.course,p.periodLabel].filter(Boolean).join(' · ')||'Painel de Estudos';
     if(p.periodStart&&p.periodEnd){const dd=daysBetween(todayK(),p.periodStart);
@@ -933,7 +962,8 @@ function renderPrefs(){const p=S.pref;
   $('#pCourse').value=p.course;$('#pPeriod').value=p.periodLabel;$('#pStart').value=p.periodStart;$('#pEnd').value=p.periodEnd;
   $('#pMeta').value=p.meta;$('#pFalta').value=p.faltaPct;$('#darkTog').classList.toggle('on',p.dark);
   if($('#pBannerH')){$('#pBannerH').value=p.bannerH||170;$('#bhVal').textContent=(p.bannerH||170)+'px';}
-  const ph=$('#prefPhoto');if(p.photo){ph.outerHTML=`<img id="prefPhoto" src="${p.photo}" alt="">`;}else{ph.outerHTML=`<span id="prefPhoto" class="ph">👤</span>`;}
+  const pa=$('#prefAvatar');if(pa)pa.outerHTML=IMG.avatar?`<img id="prefAvatar" src="${IMG.avatar}" alt="" style="border-radius:50%">`:`<span id="prefAvatar" class="ph" style="border-radius:50%">👤</span>`;
+  const ph=$('#prefPhoto');if(ph)ph.outerHTML=IMG.photo?`<img id="prefPhoto" src="${IMG.photo}" alt="">`:`<span id="prefPhoto" class="ph">🖼️</span>`;
   $('#swatches').innerHTML=PRESETS.map(c=>`<div class="sw ${c.toLowerCase()===p.theme.toLowerCase()?'sel':''}" style="background:${c}" onclick="setTheme('${c}')"></div>`).join('')
     +`<label class="sw-custom" title="Cor personalizada"><input type="color" value="${p.theme}" oninput="setTheme(this.value)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></label>`;
   renderMatEditor('#matEditor');}
@@ -951,28 +981,15 @@ function rmMat(id){if(S.materias.length<=1)return;if(!confirm('Remover esta mat�
   S.materias=S.materias.filter(m=>m.id!==id);delete S.grades[id];delete S.faltas[id];
   S.tasks=S.tasks.filter(t=>t.mid!==id);S.biblioteca=S.biblioteca.filter(b=>b.mid!==id);S.aulas=S.aulas.filter(a=>a.mid!==id);
   S.logs=S.logs.filter(l=>l.mid!==id);S.revisoes=S.revisoes.filter(r=>r.mid!==id);save();refreshMats();}
-function pickPhoto(input,onb){const f=input.files[0];if(!f)return;
-  const anim=/gif|webp|apng/i.test(f.type)||/\.(gif|webp|apng)$/i.test(f.name);
-  const r=new FileReader();
-  r.onload=e=>{if(anim){setPhoto(e.target.result,onb);return;}
-    const img=new Image();
-    img.onload=()=>{const max=1200,sc=Math.min(1,max/Math.max(img.width,img.height));
-      const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
-      c.getContext('2d').drawImage(img,0,0,c.width,c.height);setPhoto(c.toDataURL('image/jpeg',0.85),onb);};
-    img.onerror=()=>setPhoto(e.target.result,onb);img.src=e.target.result;};
-  r.readAsDataURL(f);}
-function setPhoto(data,onb){const prev=S.pref.photo;S.pref.photo=data;
-  try{localStorage.setItem(KEY,JSON.stringify(S));}
-  catch(err){S.pref.photo=prev;alert('Essa imagem ficou pesada demais pra salvar no navegador 😅 Tente uma menor (de preferência até ~3 MB).');if(onb)onbRender();else renderPrefs();return;}
-  refreshHeader();if(onb)onbRender();else renderPrefs();}
-function removePhoto(onb){S.pref.photo=null;save();refreshHeader();if(onb)onbRender();else renderPrefs();}
-function resetAll(){if(!confirm('Apagar TODOS os dados e recomeçar do zero?'))return;try{localStorage.removeItem(KEY);}catch(e){}location.reload();}
-function exportData(){const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});const u=URL.createObjectURL(blob);
+function resetAll(){if(!confirm('Apagar TODOS os dados e recomeçar do zero?'))return;try{localStorage.removeItem(KEY);}catch(e){}idbDel('photo');idbDel('avatar');setTimeout(()=>location.reload(),150);}
+function exportData(){const data=Object.assign({},S,{__img:{photo:IMG.photo,avatar:IMG.avatar}});const blob=new Blob([JSON.stringify(data)],{type:'application/json'});const u=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=u;a.download='meu-painel-estudos-backup.json';a.click();URL.revokeObjectURL(u);}
 function importData(input){const f=input.files[0];if(!f)return;const r=new FileReader();
   r.onload=e=>{try{const d=JSON.parse(e.target.result);if(!d||!d.pref||!d.materias)throw 0;
     if(!confirm('Isso vai substituir os dados atuais pelos do backup. Continuar?'))return;
-    S=d;save();location.reload();}catch(err){alert('Arquivo de backup inválido.');}};r.readAsText(f);}
+    const img=d.__img||{};delete d.__img;S=d;save();
+    Promise.resolve().then(()=>img.photo?idbSet('photo',img.photo):idbDel('photo')).then(()=>img.avatar?idbSet('avatar',img.avatar):idbDel('avatar')).then(()=>location.reload());
+  }catch(err){alert('Arquivo de backup inválido.');}};r.readAsText(f);}
 
 /* ===== ONBOARDING ===== */
 const ONB=[{t:'Seu perfil',f:'perfil'},{t:'Curso e período',f:'curso'},{t:'Suas matérias',f:'materias'},{t:'Aparência',f:'tema'}];
@@ -982,10 +999,13 @@ function onbRender(){const p=S.pref,s=ONB[onbStep];
   $('#onbTitle').textContent=s.t;$('#onbDots').innerHTML=ONB.map((_,i)=>`<i class="${i===onbStep?'on':''}"></i>`).join('');
   $('#onbBack').style.visibility=onbStep===0?'hidden':'visible';$('#onbNext').textContent=onbStep===ONB.length-1?'Começar a usar':'Próximo';
   let b='';
-  if(s.f==='perfil'){const ph=p.photo?`<img src="${p.photo}" style="width:64px;height:64px;border-radius:14px;object-fit:cover;border:1px solid var(--line)">`:'<span class="ph">👤</span>';
+  if(s.f==='perfil'){
+    const pa=IMG.avatar?`<img src="${IMG.avatar}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:1px solid var(--line)">`:'<span class="ph" style="border-radius:50%">👤</span>';
+    const ph=IMG.photo?`<img src="${IMG.photo}" style="width:64px;height:64px;border-radius:14px;object-fit:cover;border:1px solid var(--line)">`:'<span class="ph">🖼️</span>';
     b=`<div class="onbsub">Vamos deixar o painel com a sua cara.</div>
-    <div class="field"><label>Foto de capa (opcional — pode ser GIF)</label><div class="photopick">${ph}<label class="sbtn ghost" style="cursor:pointer">Escolher<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(this,true)"></label>${p.photo?'<button class="sbtn danger" onclick="removePhoto(true)">Remover</button>':''}</div></div>
-    ${p.photo?`<div class="field"><label>Altura da capa — ${p.bannerH||170}px</label><input type="range" min="120" max="400" step="10" value="${p.bannerH||170}" oninput="setBannerH(this.value)"></div>`:''}
+    <div class="field"><label>Foto de perfil (círculo) — pode ser GIF</label><div class="photopick">${pa}<label class="sbtn ghost" style="cursor:pointer">Escolher<input type="file" accept="image/*" style="display:none" onchange="pickImg(this,true,'avatar')"></label>${IMG.avatar?`<button class="sbtn danger" onclick="removeImg('avatar',true)">Remover</button>`:''}</div></div>
+    <div class="field"><label>Foto de capa (banner) — pode ser GIF</label><div class="photopick">${ph}<label class="sbtn ghost" style="cursor:pointer">Escolher<input type="file" accept="image/*" style="display:none" onchange="pickImg(this,true,'photo')"></label>${IMG.photo?`<button class="sbtn danger" onclick="removeImg('photo',true)">Remover</button>`:''}</div></div>
+    ${IMG.photo?`<div class="field"><label>Altura da capa — ${p.bannerH||170}px</label><input type="range" min="120" max="400" step="10" value="${p.bannerH||170}" oninput="setBannerH(this.value)"></div>`:''}
     <div class="field"><label>Como você se chama?</label><input value="${esc(p.name)}" oninput="S.pref.name=this.value;save()" placeholder="Seu nome"></div>
     <div class="field"><label>Como te chamar?</label><select onchange="S.pref.genero=this.value;save()">${[['f','Bem-vinda (feminino)'],['m','Bem-vindo (masculino)'],['n','Bem-vinde (neutro)']].map(([v,l])=>`<option value="${v}" ${p.genero===v?'selected':''}>${l}</option>`).join('')}</select></div>`;
   } else if(s.f==='curso'){b=`<div class="onbsub">O que e quando você vai estudar.</div>
@@ -1011,6 +1031,15 @@ buildNav();fillMateriaSelects();refreshHeader();renderInicio();
 if(!S.pref.onboarded)openOnb();
 setInterval(refreshHeader,30000);
 window.addEventListener('click',e=>{if(e.target.classList.contains('modal')&&e.target.id!=='onbModal')e.target.classList.remove('open');});
+(async function loadImgs(){
+  IMG.photo=await idbGet('photo');IMG.avatar=await idbGet('avatar');
+  if(!IMG.photo&&typeof S.pref.photo==='string'&&S.pref.photo.startsWith('data:')){IMG.photo=S.pref.photo;try{await idbSet('photo',IMG.photo);}catch(e){}}
+  if(!IMG.avatar&&typeof S.pref.avatar==='string'&&S.pref.avatar.startsWith('data:')){IMG.avatar=S.pref.avatar;try{await idbSet('avatar',IMG.avatar);}catch(e){}}
+  if(typeof S.pref.photo==='string'||typeof S.pref.avatar==='string'){S.pref.photo=undefined;S.pref.avatar=undefined;save();}
+  refreshHeader();
+  if($('#onbModal').classList.contains('open'))onbRender();
+  if($('#v-inicio').classList.contains('show'))renderInicio();
+})();
 </script>
 </body>
 </html>
