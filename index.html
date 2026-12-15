@@ -22,9 +22,11 @@
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
   body{font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    background:var(--bg); color:var(--ink);
+    background:var(--bg); color:var(--ink); accent-color:var(--primary);
     background-image:radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 0);
     background-size:22px 22px; -webkit-text-size-adjust:100%;transition:background-color .25s,color .25s}
+  input[type=range]{accent-color:var(--primary);width:100%;height:22px}
+  input[type=date],input[type=time],input[type=number]{color-scheme:inherit}
   .serif{font-family:"Fraunces",Georgia,"Times New Roman",serif;letter-spacing:-.015em;font-weight:600}
   .app{display:flex;min-height:100vh}
   button,input,select,textarea{font-family:inherit}
@@ -63,7 +65,7 @@
   .banner .art{flex:none;display:flex;align-items:center;justify-content:center}
   .banner .art svg{animation:floaty 4.5s ease-in-out infinite}
   .banner.hasphoto{border-color:rgba(0,0,0,.12)}
-  .banner.hasphoto .inner{min-height:168px;align-items:flex-end}
+  .banner.hasphoto .inner{min-height:var(--bannerH,170px);align-items:flex-end}
   .banner.hasphoto .art{display:none}
   .banner.hasphoto h2,.banner.hasphoto p{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.55)}
 
@@ -236,6 +238,9 @@
   .field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px;font-weight:600}
   .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;font-size:14.5px;color:var(--ink);background:var(--panel);transition:border-color .15s,box-shadow .15s}
   .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--accent-soft)}
+  .field select,.difsel{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:right 11px center;padding-right:32px}
+  .difsel{padding-right:26px;background-position:right 7px center}
+  .field input[type=range]{padding:0;border:0;background:transparent;box-shadow:none}
   .swatches{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   .sw{width:34px;height:34px;border-radius:10px;cursor:pointer;border:3px solid transparent;transition:transform .15s,border-color .15s}
   .sw:hover{transform:scale(1.1)}.sw.sel{border-color:var(--ink);transform:scale(1.08)}
@@ -268,7 +273,8 @@
   .sheet{background:var(--panel);border-radius:20px;padding:24px;width:min(480px,100%);box-shadow:0 20px 60px rgba(10,20,15,.4);max-height:90vh;overflow:auto;animation:sheetin .28s cubic-bezier(.2,.7,.3,1)}
   .sheet h4{font-size:22px;margin-bottom:16px}
   .mbtns{display:flex;gap:10px;margin-top:8px}
-  .btn{flex:1;border:0;border-radius:12px;padding:12px;font-size:14.5px;font-weight:600;cursor:pointer;transition:transform .12s,background .15s}
+  .btn{flex:1;border:0;border-radius:12px;padding:12px;font-size:14.5px;font-weight:600;cursor:pointer;transition:transform .12s,background .15s;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .sbtn svg{width:16px;height:16px;flex:none}
   .btn:active{transform:scale(.97)}
   .btn.primary{background:var(--primary);color:#fff}.btn.primary:hover{filter:brightness(1.07)}
   .btn.ghost{background:var(--bg2);color:var(--ink)}
@@ -300,7 +306,7 @@
     .nav button svg{width:21px;height:21px}
     .main{padding-bottom:84px}
     .banner{margin:12px 12px 0}.content{padding:14px}.banner .inner{padding:16px;min-height:0}.banner h2{font-size:20px}
-    .banner .art svg{display:none}.banner.hasphoto .inner{min-height:140px}
+    .banner .art svg{display:none}.banner.hasphoto .inner{min-height:max(120px,calc(var(--bannerH,170px) - 24px))}
     .fab{bottom:84px;right:14px;padding:12px 16px}
     .ring{width:80px;height:80px}
   }
@@ -438,6 +444,7 @@
           <div class="pcard">
             <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 22a10 10 0 1 1 0-20 7 7 0 0 0 0 14 3 3 0 0 1 0 6z"/></svg>Aparência</h4>
             <div class="field" style="display:flex;align-items:center;justify-content:space-between"><label style="margin:0">Modo escuro 🌙</label><div class="toggle" id="darkTog" onclick="toggleDark()"></div></div>
+            <div class="field"><label>Altura da capa — <span id="bhVal">170px</span></label><input type="range" min="120" max="400" step="10" id="pBannerH" oninput="setBannerH(this.value)"></div>
             <div class="field"><label>Cor do tema</label><div class="swatches" id="swatches"></div></div>
           </div>
 
@@ -462,7 +469,7 @@
   </main>
 </div>
 
-<button class="fab" onclick="openLog()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Registrar</button>
+<button class="fab" onclick="openLog()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Registrar</button>
 
 <!-- MODALS -->
 <div class="modal" id="taskModal"><div class="sheet">
@@ -552,7 +559,7 @@ const fmtBR=k=>new Date(k+'T00:00').toLocaleDateString('pt-BR',{day:'2-digit',mo
 
 const DEFAULT={
   pref:{name:'',genero:'f',brand:'Meu Painel de Estudos',course:'',periodLabel:'',periodStart:'',periodEnd:'',
-    frase:'Faça hoje o que o seu futuro vai agradecer.',meta:7,faltaPct:25,theme:'#C06A52',photo:null,onboarded:false,dark:false},
+    frase:'Faça hoje o que o seu futuro vai agradecer.',meta:7,faltaPct:25,theme:'#C06A52',photo:null,onboarded:false,dark:false,bannerH:170},
   materias:[{id:'m1',nome:'Matéria 1',color:'#C06A52'},{id:'m2',nome:'Matéria 2',color:'#5B8AA6'},{id:'m3',nome:'Matéria 3',color:'#6E9A82'}],
   tasks:[],grades:{},faltas:{},biblioteca:[],aulas:[],
   logs:[],simulados:[],redacoes:[],revisoes:[],
@@ -578,7 +585,7 @@ function hex2hsl(H){let r=parseInt(H.slice(1,3),16)/255,g=parseInt(H.slice(3,5),
     h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6;}
   return[Math.round(h*360),Math.round(s*100)];}
 function applyTheme(hex){const[h,s]=hex2hsl(hex),r=document.documentElement.style,dark=!!S.pref.dark;
-  document.body.classList.toggle('dark',dark);
+  document.body.classList.toggle('dark',dark);r.setProperty('color-scheme',dark?'dark':'light');r.setProperty('--bannerH',(S.pref.bannerH||170)+'px');
   r.setProperty('--primary',hex);r.setProperty('--primary-d',dark?`hsl(${h} ${s}% 64%)`:`hsl(${h} ${s}% 38%)`);
   if(dark){
     r.setProperty('--bg','#0f1319');r.setProperty('--bg2','#161b22');r.setProperty('--panel','#1a2029');
@@ -627,6 +634,7 @@ function renderBannerArt(){const el=$('#bannerArt'),banner=document.querySelecto
     <path d="M232 30 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 l6 -2 z" fill="currentColor" stroke="none"/><path d="M250 60 l1.5 4 l4 1.5 l-4 1.5 l-1.5 4 l-1.5 -4 l-4 -1.5 l4 -1.5 z" fill="currentColor" stroke="none" opacity=".7"/>
   </svg>`;}
 function refreshHeader(){const p=S.pref,now=new Date();
+  document.documentElement.style.setProperty('--bannerH',(p.bannerH||170)+'px');
   $('#brandName').textContent=p.brand;$('#brandCourse').textContent=p.course;$('#brandHi').textContent=greetWord()+' ao';
   const av=$('#brandAv');if(p.photo){av.src=p.photo;av.style.display='block';}else av.style.display='none';
   const[gw,gi]=timeGreet();$('#greet').textContent=`${gw}, ${p.name||'Estudante'}! ${gi}`;$('#frase').textContent=p.frase;
@@ -679,7 +687,7 @@ function renderInicio(){const el=$('#v-inicio'),k=todayK();
   const recent=[...S.logs].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).slice(0,6);
   el.innerHTML=`
   <div class="headrow"><div class="pagehead"><span class="tag">Seu ambiente de estudos</span><h3 class="serif">Visão geral</h3></div>
-    <div class="acts"><button class="sbtn out" onclick="toggleDark()">◑ Tema</button><button class="sbtn" onclick="openLog()">+ Registrar</button></div></div>
+    <div class="acts"><button class="sbtn out" onclick="toggleDark()"><span style="font-size:15px">${S.pref.dark?'🌙':'☀️'}</span> Tema</button><button class="sbtn" onclick="openLog()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Registrar</button></div></div>
 
   <div class="grid g2">
     <div class="card"><div class="streak">
@@ -918,11 +926,13 @@ function rmRed(id){S.redacoes=S.redacoes.filter(x=>x.id!==id);save();renderStats
 
 /* ===== PREFERENCES ===== */
 function pset(k,v){S.pref[k]=v;save();refreshHeader();if(k==='meta'||k==='faltaPct')if($('#v-boletim').classList.contains('show'))renderBoletim();}
-function toggleDark(){S.pref.dark=!S.pref.dark;save();applyTheme(S.pref.theme);if($('#darkTog'))$('#darkTog').classList.toggle('on',S.pref.dark);}
+function toggleDark(){S.pref.dark=!S.pref.dark;save();applyTheme(S.pref.theme);if($('#darkTog'))$('#darkTog').classList.toggle('on',S.pref.dark);if($('#v-inicio').classList.contains('show'))renderInicio();}
+function setBannerH(v){S.pref.bannerH=+v;document.documentElement.style.setProperty('--bannerH',v+'px');if($('#bhVal'))$('#bhVal').textContent=v+'px';save();}
 function renderPrefs(){const p=S.pref;
   $('#pName').value=p.name;$('#pGenero').value=p.genero;$('#pBrand').value=p.brand;$('#pFrase').value=p.frase;
   $('#pCourse').value=p.course;$('#pPeriod').value=p.periodLabel;$('#pStart').value=p.periodStart;$('#pEnd').value=p.periodEnd;
   $('#pMeta').value=p.meta;$('#pFalta').value=p.faltaPct;$('#darkTog').classList.toggle('on',p.dark);
+  if($('#pBannerH')){$('#pBannerH').value=p.bannerH||170;$('#bhVal').textContent=(p.bannerH||170)+'px';}
   const ph=$('#prefPhoto');if(p.photo){ph.outerHTML=`<img id="prefPhoto" src="${p.photo}" alt="">`;}else{ph.outerHTML=`<span id="prefPhoto" class="ph">👤</span>`;}
   $('#swatches').innerHTML=PRESETS.map(c=>`<div class="sw ${c.toLowerCase()===p.theme.toLowerCase()?'sel':''}" style="background:${c}" onclick="setTheme('${c}')"></div>`).join('')
     +`<label class="sw-custom" title="Cor personalizada"><input type="color" value="${p.theme}" oninput="setTheme(this.value)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></label>`;
@@ -941,10 +951,20 @@ function rmMat(id){if(S.materias.length<=1)return;if(!confirm('Remover esta mat�
   S.materias=S.materias.filter(m=>m.id!==id);delete S.grades[id];delete S.faltas[id];
   S.tasks=S.tasks.filter(t=>t.mid!==id);S.biblioteca=S.biblioteca.filter(b=>b.mid!==id);S.aulas=S.aulas.filter(a=>a.mid!==id);
   S.logs=S.logs.filter(l=>l.mid!==id);S.revisoes=S.revisoes.filter(r=>r.mid!==id);save();refreshMats();}
-function pickPhoto(input,onb){const f=input.files[0];if(!f)return;const r=new FileReader();
-  r.onload=e=>{const img=new Image();img.onload=()=>{const max=440,sc=Math.min(1,max/Math.max(img.width,img.height));
-    const c=document.createElement('canvas');c.width=img.width*sc;c.height=img.height*sc;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    S.pref.photo=c.toDataURL('image/jpeg',0.82);save();refreshHeader();if(onb)onbRender();else renderPrefs();};img.src=e.target.result;};r.readAsDataURL(f);}
+function pickPhoto(input,onb){const f=input.files[0];if(!f)return;
+  const anim=/gif|webp|apng/i.test(f.type)||/\.(gif|webp|apng)$/i.test(f.name);
+  const r=new FileReader();
+  r.onload=e=>{if(anim){setPhoto(e.target.result,onb);return;}
+    const img=new Image();
+    img.onload=()=>{const max=1200,sc=Math.min(1,max/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);setPhoto(c.toDataURL('image/jpeg',0.85),onb);};
+    img.onerror=()=>setPhoto(e.target.result,onb);img.src=e.target.result;};
+  r.readAsDataURL(f);}
+function setPhoto(data,onb){const prev=S.pref.photo;S.pref.photo=data;
+  try{localStorage.setItem(KEY,JSON.stringify(S));}
+  catch(err){S.pref.photo=prev;alert('Essa imagem ficou pesada demais pra salvar no navegador 😅 Tente uma menor (de preferência até ~3 MB).');if(onb)onbRender();else renderPrefs();return;}
+  refreshHeader();if(onb)onbRender();else renderPrefs();}
 function removePhoto(onb){S.pref.photo=null;save();refreshHeader();if(onb)onbRender();else renderPrefs();}
 function resetAll(){if(!confirm('Apagar TODOS os dados e recomeçar do zero?'))return;try{localStorage.removeItem(KEY);}catch(e){}location.reload();}
 function exportData(){const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});const u=URL.createObjectURL(blob);
@@ -960,11 +980,12 @@ let onbStep=0;
 function openOnb(){onbStep=0;onbRender();openModal('onbModal');}
 function onbRender(){const p=S.pref,s=ONB[onbStep];
   $('#onbTitle').textContent=s.t;$('#onbDots').innerHTML=ONB.map((_,i)=>`<i class="${i===onbStep?'on':''}"></i>`).join('');
-  $('#onbBack').style.visibility=onbStep===0?'hidden':'visible';$('#onbNext').textContent=onbStep===ONB.length-1?'Começar a usar ✓':'Próximo';
+  $('#onbBack').style.visibility=onbStep===0?'hidden':'visible';$('#onbNext').textContent=onbStep===ONB.length-1?'Começar a usar':'Próximo';
   let b='';
   if(s.f==='perfil'){const ph=p.photo?`<img src="${p.photo}" style="width:64px;height:64px;border-radius:14px;object-fit:cover;border:1px solid var(--line)">`:'<span class="ph">👤</span>';
     b=`<div class="onbsub">Vamos deixar o painel com a sua cara.</div>
-    <div class="field"><label>Foto de capa (opcional)</label><div class="photopick">${ph}<label class="sbtn ghost" style="cursor:pointer">Escolher<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(this,true)"></label>${p.photo?'<button class="sbtn danger" onclick="removePhoto(true)">Remover</button>':''}</div></div>
+    <div class="field"><label>Foto de capa (opcional — pode ser GIF)</label><div class="photopick">${ph}<label class="sbtn ghost" style="cursor:pointer">Escolher<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(this,true)"></label>${p.photo?'<button class="sbtn danger" onclick="removePhoto(true)">Remover</button>':''}</div></div>
+    ${p.photo?`<div class="field"><label>Altura da capa — ${p.bannerH||170}px</label><input type="range" min="120" max="400" step="10" value="${p.bannerH||170}" oninput="setBannerH(this.value)"></div>`:''}
     <div class="field"><label>Como você se chama?</label><input value="${esc(p.name)}" oninput="S.pref.name=this.value;save()" placeholder="Seu nome"></div>
     <div class="field"><label>Como te chamar?</label><select onchange="S.pref.genero=this.value;save()">${[['f','Bem-vinda (feminino)'],['m','Bem-vindo (masculino)'],['n','Bem-vinde (neutro)']].map(([v,l])=>`<option value="${v}" ${p.genero===v?'selected':''}>${l}</option>`).join('')}</select></div>`;
   } else if(s.f==='curso'){b=`<div class="onbsub">O que e quando você vai estudar.</div>
