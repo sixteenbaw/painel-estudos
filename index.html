@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Meu Painel de Estudos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#FBFAF4; --bg2:#F2F0E6; --panel:#FFFFFF;
@@ -17,11 +20,11 @@
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
-  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  body{font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     background:var(--bg); color:var(--ink);
     background-image:radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 0);
     background-size:22px 22px; -webkit-text-size-adjust:100%;}
-  .serif{font-family:Georgia,"Iowan Old Style","Times New Roman",serif;letter-spacing:-.01em}
+  .serif{font-family:"Fraunces",Georgia,"Times New Roman",serif;letter-spacing:-.015em;font-weight:600}
   .app{display:flex;min-height:100vh}
   button,input,select,textarea{font-family:inherit}
 
@@ -54,7 +57,7 @@
     background:linear-gradient(120deg,var(--accent-soft),var(--chip));background-size:cover;background-position:center;border:1px solid var(--accent-soft);box-shadow:var(--sh);animation:fade .5s ease}
   .banner .inner{display:flex;align-items:center;gap:18px;padding:20px 24px;min-height:120px}
   .banner h2{font-size:25px;color:var(--ink)}
-  .banner p{color:var(--chip-ink);font-size:15px;margin-top:2px}
+  .banner p{color:var(--chip-ink);font-size:16px;margin-top:3px;font-family:"Fraunces",Georgia,serif;font-style:italic;font-weight:500}
   .banner .greetwrap{min-width:0}
   .banner .art{flex:none;display:flex;align-items:center;justify-content:center}
   .banner .art img{width:118px;height:88px;object-fit:cover;border-radius:16px;border:3px solid #fff;box-shadow:var(--sh)}
@@ -416,7 +419,7 @@
   <div class="mbtns"><button class="btn ghost" onclick="closeModal('aulaModal')">Cancelar</button><button class="btn primary" onclick="saveAula()">Salvar</button></div>
 </div></div>
 <div class="modal" id="onbModal"><div class="sheet">
-  <div class="onbhead"><h4 class="serif" id="onbTitle">Bem-vindo! 👋</h4><div class="steps" id="onbDots"></div></div>
+  <div class="onbhead"><h4 class="serif" id="onbTitle">Vamos começar 👋</h4><div class="steps" id="onbDots"></div></div>
   <div class="onbbody" id="onbBody"></div>
   <div class="mbtns"><button class="btn ghost" id="onbBack" onclick="onbNav(-1)">Voltar</button><button class="btn primary" id="onbNext" onclick="onbNav(1)">Próximo</button></div>
 </div></div>
@@ -426,14 +429,14 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const WD=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const MO=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-const PRESETS=['#6E9A82','#D98BA6','#9B7BC7','#5B8AA6','#E0995E','#C2614F','#4E8C8A','#C7953F'];
+const PRESETS=['#C06A52','#6E9A82','#5B8AA6','#9B7BC7','#D98BA6','#E0995E','#4E8C8A','#C7953F'];
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const daysBetween=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
 
 const DEFAULT={
   pref:{name:'',genero:'f',brand:'Meu Painel de Estudos',course:'',periodLabel:'',periodStart:'',periodEnd:'',
-    frase:'Um passo de cada vez, você chega lá.',meta:7,faltaPct:25,theme:'#6E9A82',photo:null,onboarded:false},
+    frase:'Um passo de cada vez, você chega lá.',meta:7,faltaPct:25,theme:'#C06A52',photo:null,onboarded:false},
   materias:[{id:'m1',nome:'Matéria 1',color:'#6E9A82'},{id:'m2',nome:'Matéria 2',color:'#5B8AA6'},
     {id:'m3',nome:'Matéria 3',color:'#C7953F'}],
   tasks:[],grades:{},faltas:{},biblioteca:[],aulas:[],
@@ -478,6 +481,7 @@ function go(v){$$('.view').forEach(x=>x.classList.remove('show'));$('#v-'+v).cla
 
 let selDate=new Date();selDate.setHours(0,0,0,0);
 const greetWord=()=>({f:'Bem-vinda',m:'Bem-vindo',n:'Bem-vinde'}[S.pref.genero]||'Bem-vindo');
+const timeGreet=()=>{const h=new Date().getHours();return h<12?['Bom dia','☀️']:h<18?['Boa tarde','🌤️']:['Boa noite','🌙'];};
 function renderBannerArt(){const el=$('#bannerArt'),banner=document.querySelector('.banner');
   if(S.pref.photo){banner.classList.add('hasphoto');banner.style.backgroundImage=`linear-gradient(90deg,rgba(16,26,20,.62),rgba(16,26,20,.18)),url("${S.pref.photo}")`;el.innerHTML='';return;}
   banner.classList.remove('hasphoto');banner.style.backgroundImage='';
@@ -497,7 +501,7 @@ function renderBannerArt(){const el=$('#bannerArt'),banner=document.querySelecto
 function refreshHeader(){const p=S.pref,now=new Date(),todayK=iso(now);
   $('#brandName').textContent=p.brand;$('#brandCourse').textContent=p.course;$('#brandHi').textContent=greetWord()+' ao';
   const av=$('#brandAv');if(p.photo){av.src=p.photo;av.style.display='block';}else av.style.display='none';
-  $('#greet').textContent=`${greetWord()} de volta, ${p.name||'Estudante'}!`;$('#frase').textContent=p.frase;
+  const[gw,gi]=timeGreet();$('#greet').textContent=`${gw}, ${p.name||'Estudante'}! ${gi}`;$('#frase').textContent=p.frase;
   $('#phTag').textContent=[p.course,p.periodLabel].filter(Boolean).join(' · ')||'Painel de Estudos';
   const fmt=s=>new Date(s+'T00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
   if(p.periodStart&&p.periodEnd){const dd=daysBetween(todayK,p.periodStart);
@@ -536,7 +540,7 @@ function renderCrono(){progress();const fm=$('#filterMateria').value;let body=''
     list.sort((a,b)=>(a.type==='prova')-(b.type==='prova'));const isToday=k===iso(new Date());
     const lbl=selDate.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
     body=`<div class="card daycard"><h4 class="serif">${lbl}${isToday?'<span class="badge">hoje</span>':''}<span class="daynav"><button onclick="dayMove(-1)">‹</button><button onclick="goToday()">Hoje</button><button onclick="dayMove(1)">›</button></span></h4>
-      ${dstrip()}<div class="tasks">${list.length?list.map(taskHTML).join(''):'<div class="empty">Nenhuma tarefa neste dia.</div>'}</div>
+      ${dstrip()}<div class="tasks">${list.length?list.map(taskHTML).join(''):'<div class="empty">Dia livre por aqui. Aproveita ou já adianta algo 😌</div>'}</div>
       <button class="addbtn" style="margin-top:14px" onclick="openTaskModal('${k}')">+ Adicionar tarefa</button></div>`;
   } else if(mode==='provas'){let list=S.tasks.filter(t=>t.type==='prova');if(fm)list=list.filter(t=>t.mid===fm);
     list.sort((a,b)=>a.date.localeCompare(b.date));const today=iso(new Date());
@@ -545,7 +549,7 @@ function renderCrono(){progress();const fm=$('#filterMateria').value;let body=''
         return `<div class="listrow"><div class="ic" style="background:${m.color}22;color:${m.color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6"/></svg></div>
         <div><b>${esc(t.title)}</b><div class="sm">${esc(m.nome)} · ${new Date(t.date+'T00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})}</div></div>
         <div class="counter"><span class="badge" style="${dd<=7&&dd>=0?'background:#f6e3df;color:#9c4a39':''}">${dd>0?'em '+dd+'d':(dd===0?'hoje':'passou')}</span></div></div>`;
-      }).join(''):'<div class="empty">Nenhuma prova cadastrada ainda.</div>'
+      }).join(''):'<div class="empty">Sem provas no radar. Respira 😮‍💨</div>'
     }</div><button class="addbtn" style="margin-top:14px" onclick="openTaskModal(null,'prova')">+ Adicionar prova</button></div>`;
   } else {body=`<div class="card"><h4 class="serif" style="margin-bottom:6px">Domínio por matéria</h4><div class="sm" style="color:var(--muted);font-size:13.5px;margin-bottom:16px">% de tarefas concluídas em cada disciplina.</div>
     <div class="grid g2">${S.materias.map(m=>{const t=S.tasks.filter(x=>x.mid===m.id&&x.type!=='prova'),d=t.filter(x=>x.done).length,p=t.length?Math.round(d/t.length*100):0;
@@ -612,7 +616,7 @@ function renderBib(){const icons={PDF:'<rect x="5" y="3" width="14" height="18" 
   $('#bibList').innerHTML=S.biblioteca.length?S.biblioteca.map(b=>{const m=mat(b.mid);
     return `<div class="listrow"><div class="ic" style="background:${m.color}22;color:${m.color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${icons[b.tipo]||icons.Link}</svg></div>
       <div><b>${esc(b.titulo)}</b><div class="sm">${b.tipo} · ${esc(m.nome)}</div></div><button class="del" onclick="rmBib('${b.id}')">×</button></div>`;
-  }).join(''):'<div class="empty">Nenhum material ainda. Adicione PDFs, vídeos e links.</div>';}
+  }).join(''):'<div class="empty">Sua estante tá vazia. Que tal guardar uns PDFs e vídeos aqui? 📚</div>';}
 function rmBib(id){S.biblioteca=S.biblioteca.filter(x=>x.id!==id);save();renderBib();}
 
 let calRef=new Date();calRef.setDate(1);
@@ -692,7 +696,7 @@ function onbNav(d){if(onbStep===ONB.length-1&&d>0)return finishOnb();
   onbStep=Math.max(0,Math.min(ONB.length-1,onbStep+d));onbRender();}
 function finishOnb(){if(!S.pref.name.trim())S.pref.name='Estudante';S.pref.onboarded=true;save();closeModal('onbModal');refreshHeader();fillMateriaSelects();renderCrono();}
 
-applyTheme(S.pref.theme||'#6E9A82');
+applyTheme(S.pref.theme||'#C06A52');
 buildNav();fillMateriaSelects();refreshHeader();renderCrono();
 if(!S.pref.onboarded)openOnb();
 setInterval(refreshHeader,30000);
