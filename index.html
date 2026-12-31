@@ -430,7 +430,7 @@
             </div>
             <div class="field"><label>Seu nome</label><input id="pName" oninput="pset('name',this.value)"></div>
             <div class="field row2">
-              <div><label>Como te chamar</label><select id="pGenero" onchange="pset('genero',this.value)">
+              <div id="genField"><label>Como te chamar</label><select id="pGenero" onchange="pset('genero',this.value)">
                 <option value="f">Feminino</option><option value="m">Masculino</option><option value="n">Neutro</option></select></div>
               <div><label>Título do painel</label><input id="pBrand" oninput="pset('brand',this.value)"></div>
             </div>
@@ -453,6 +453,7 @@
 
           <div class="pcard">
             <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 22a10 10 0 1 1 0-20 7 7 0 0 0 0 14 3 3 0 0 1 0 6z"/></svg>Aparência</h4>
+            <div class="field"><label>Idioma</label><div class="seg" id="langSeg"><button onclick="setLang('pt')">🇧🇷 Português</button><button onclick="setLang('en')">🇺🇸 English</button></div></div>
             <div class="field" style="display:flex;align-items:center;justify-content:space-between"><label style="margin:0">Modo escuro 🌙</label><div class="toggle" id="darkTog" onclick="toggleDark()"></div></div>
             <div class="field"><label>Altura da capa — <span id="bhVal">170px</span></label><input type="range" min="120" max="400" step="10" id="pBannerH" oninput="setBannerH(this.value)"></div>
             <div class="field"><label>Cor do tema</label><div class="swatches" id="swatches"></div></div>
@@ -547,6 +548,15 @@
   <div><label>1º contato</label><input type="date" id="rvData"></div></div>
   <div class="mbtns"><button class="btn ghost" onclick="closeModal('revModal')">Cancelar</button><button class="btn primary" onclick="saveRev()">Salvar</button></div>
 </div></div>
+<div class="modal" id="langModal"><div class="sheet" style="text-align:center">
+  <div style="font-size:42px;margin-bottom:4px">🌎</div>
+  <h4 class="serif" style="justify-content:center;margin-bottom:2px">Choose your language</h4>
+  <p style="color:var(--muted);font-size:14px;margin-bottom:18px">Escolha o seu idioma</p>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <button class="btn primary" onclick="pickLang('pt')">🇧🇷 Português</button>
+    <button class="btn ghost" onclick="pickLang('en')">🇺🇸 English</button>
+  </div>
+</div></div>
 <div class="modal" id="onbModal"><div class="sheet">
   <div class="onbhead"><h4 class="serif" id="onbTitle">Vamos começar 👋</h4><div class="steps" id="onbDots"></div></div>
   <div class="onbbody" id="onbBody"></div>
@@ -556,8 +566,10 @@
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const WD=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
-const MO=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+let lang='pt';
+const LOC=()=>lang==='en'?'en-US':'pt-BR';
+function wd(i){return (lang==='en'?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'])[i];}
+function mo(i){return (lang==='en'?['January','February','March','April','May','June','July','August','September','October','November','December']:['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'])[i];}
 const PRESETS=['#C06A52','#6E9A82','#5B8AA6','#9B7BC7','#D98BA6','#E0995E','#4E8C8A','#C7953F'];
 const TIPOS={questoes:'Questões',aula:'Aula',revisao:'Revisão',flashcards:'Flashcards',leitura:'Leitura'};
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -565,7 +577,7 @@ const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"
 const daysBetween=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
 const addDays=(k,n)=>{const d=new Date(k+'T00:00');d.setDate(d.getDate()+n);return iso(d);};
 const todayK=()=>iso(new Date());
-const fmtBR=k=>new Date(k+'T00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
+const fmtBR=k=>new Date(k+'T00:00').toLocaleDateString(LOC(),{day:'2-digit',month:'2-digit',year:'numeric'});
 
 const DEFAULT={
   pref:{name:'',genero:'f',brand:'Meu Painel de Estudos',course:'',periodLabel:'',periodStart:'',periodEnd:'',
@@ -589,6 +601,76 @@ S.materias.forEach(m=>{S.grades[m.id]=S.grades[m.id]||[];S.faltas[m.id]=S.faltas
 S.aulas.forEach(a=>{if(!a.id)a.id=uid();});
 const mat=id=>S.materias.find(m=>m.id===id)||{nome:'—',color:'#999'};
 
+/* ===== i18n (pt / en) ===== */
+if(S.pref.lang===undefined&&S.pref.onboarded)S.pref.lang='pt';
+lang=S.pref.lang||'pt';
+const NAVLBL={inicio:['Início','Home'],cronograma:['Cronograma','Schedule'],metas:['Metas','Goals'],revisoes:['Revisões','Reviews'],calendario:['Calendário','Calendar'],aulas:['Aulas','Classes'],boletim:['Boletim','Grades'],materiais:['Materiais','Library'],estatisticas:['Estatísticas','Stats'],preferencias:['Ajustes','Settings']};
+function navLabel(k){return NAVLBL[k]?NAVLBL[k][lang==='en'?1:0]:k;}
+const TIPOEN={questoes:'Questions',aula:'Class',revisao:'Review',flashcards:'Flashcards',leitura:'Reading'};
+function tipo(k){return lang==='en'?(TIPOEN[k]||k):(TIPOS[k]||k);}
+function decs(x){return lang==='en'?x:(''+x).replace('.',',');}
+const EN={
+"Painel de Estudos":"Study Panel","Plano de Estudos":"Study Plan","Dia":"Day","Provas":"Exams","Domínio":"Mastery",
+"Repetição espaçada":"Spaced repetition","Revisões":"Reviews","Ordenado por prioridade: atrasadas e de hoje primeiro.":"Sorted by priority: overdue and today first.","+ Novo tópico":"+ New topic",
+"Visão mensal":"Monthly view","Calendário":"Calendar","Provas, entregas e revisões do período.":"Exams, deadlines and reviews.",
+"Dom":"Sun","Seg":"Mon","Ter":"Tue","Qua":"Wed","Qui":"Thu","Sex":"Fri","Sáb":"Sat","+ Adicionar prova ou tarefa":"+ Add exam or task",
+"Grade horária":"Timetable","Aulas":"Classes","Monte a sua semana com os seus horários.":"Build your week with your own times.","+ Adicionar aula":"+ Add class",
+"Notas e frequência":"Grades & attendance","Boletim":"Grades","Notas":"Grades","+ Lançar nota":"+ Add grade","Faltas":"Absences",
+"Materiais":"Materials","Biblioteca":"Library","PDFs, vídeos e links de estudo reunidos.":"Your PDFs, videos and study links.","+ Material":"+ Material",
+"Personalização":"Customization","Preferências":"Preferences","Deixe o painel com a sua cara. Tudo salva automaticamente.":"Make the panel yours. Everything saves automatically.",
+"Perfil":"Profile","Foto de perfil (círculo) — pode ser GIF":"Profile photo (circle) — GIF allowed","Escolher":"Choose","Remover":"Remove","Foto de capa (banner) — pode ser GIF":"Cover photo (banner) — GIF allowed","Seu nome":"Your name","Como te chamar":"Address me as","Feminino":"Feminine","Masculino":"Masculine","Neutro":"Neutral","Título do painel":"Panel title","Frase do topo":"Header quote",
+"Curso e período":"Course & term","Curso / área de estudo":"Course / study area","Rótulo do período":"Term label","Início":"Start","Fim":"End","Meta de nota":"Grade goal","Limite de faltas (%)":"Absence limit (%)",
+"Aparência":"Appearance","Modo escuro 🌙":"Dark mode 🌙","Cor do tema":"Theme color","Idioma":"Language","Altura da capa —":"Cover height —",
+"Matérias":"Subjects","+ Adicionar matéria":"+ Add subject",
+"Backup dos dados":"Data backup","Tudo fica salvo neste navegador. Exporte um arquivo pra não perder, ou importe em outro aparelho.":"Everything is saved in this browser. Export a file so you don't lose it, or import it on another device.","↓ Exportar backup":"↓ Export backup","↑ Importar backup":"↑ Import backup","Apagar tudo":"Erase all",
+"Registrar":"Log","Tema":"Theme",
+"Nova tarefa":"New task","Título":"Title","Matéria":"Subject","Data":"Date","Tipo":"Type","Tarefa":"Task","Prova":"Exam","Revisão":"Review","Cancelar":"Cancel","Salvar":"Save",
+"Lançar nota":"Add grade","Avaliação":"Assessment","Nota (0 a 10)":"Grade (0 to 10)",
+"Novo material":"New material","Vídeo":"Video",
+"Adicionar aula":"Add class","Segunda":"Monday","Terça":"Tuesday","Quarta":"Wednesday","Quinta":"Thursday","Sexta":"Friday","Sábado":"Saturday","Sala (opcional)":"Room (optional)",
+"Registrar estudo":"Log study","O que você fez?":"What did you do?","Acertos":"Correct","Tempo de estudo (min)":"Study time (min)","Salvar registro":"Save log","Itens (opcional)":"Items (optional)","Questões":"Questions",
+"Registrar simulado":"Log mock exam","Sistema de ensino / nome":"Exam system / name","Observações":"Notes",
+"Registrar redação":"Log essay","Tema":"Theme","Nota (0 a 1000)":"Score (0 to 1000)",
+"Novo tópico de revisão":"New review topic","Assunto":"Topic","Dificuldade":"Difficulty","Fácil":"Easy","Média":"Medium","Difícil":"Hard","1º contato":"First studied","Próxima":"Next",
+"Voltar":"Back","Próximo":"Next","Começar a usar":"Start using",
+"Seu ambiente de estudos":"Your study space","Visão geral":"Overview","Sequência":"Streak","Metas de hoje":"Today's goals","Foco (h)":"Focus (h)","Horas":"Hours","total resolvido":"total solved","concluídas":"completed","revisados":"reviewed","Tempo de estudo na semana":"Study time this week","últimos 7 dias (min)":"last 7 days (min)","Matérias mais estudadas":"Most studied subjects","por questões":"by questions","Registre estudos pra ver seu ranking aqui 📈":"Log study to see your ranking here 📈","Estudos recentes":"Recent study","Ver tudo →":"See all →","Tempo":"Time",
+'Nenhum registro ainda. Toque em "Registrar" pra começar ✍️':'No logs yet. Tap "Log" to get started ✍️',
+"Dia livre por aqui. Aproveita ou já adianta algo 😌":"Nothing here today. Rest up or get ahead 😌","Próximas provas":"Upcoming exams","Sem provas no radar. Respira 😮‍💨":"No exams on the radar. Breathe 😮‍💨","+ Adicionar prova":"+ Add exam","Domínio por matéria":"Mastery by subject","% de tarefas concluídas em cada disciplina.":"% of tasks completed per subject.","+ Adicionar tarefa":"+ Add task","Hoje":"Today","hoje":"today","passou":"past",
+"Rotina":"Routine","Metas":"Goals","Defina objetivos realistas. O progresso vem dos seus registros.":"Set realistic targets. Progress comes from your logs.","Minha rotina diária":"My daily routine","Preset de intensidade":"Intensity preset","Leve":"Light","Equilibrado":"Balanced","Ousado":"Bold","Projeção mensal (30 dias de estudo):":"Monthly projection (30 study days):","Foco":"Focus","Como estou hoje":"How I'm doing today","+ Registrar estudo de hoje":"+ Log today's study",
+"concluída ✓":"done ✓",'Nenhum tópico ainda. Toque em "+ Novo tópico" e deixe o app te lembrar de revisar na hora certa 🧠':'No topics yet. Tap "+ New topic" and let the app remind you to review at the right time 🧠',
+'Sem aulas — toque em "+ Adicionar aula".':'No classes — tap "+ Add class".',
+"Nenhuma nota lançada.":"No grades yet.","sem notas":"no grades",
+"Sua estante tá vazia. Que tal guardar uns PDFs e vídeos aqui? 📚":"Your shelf is empty. How about saving some PDFs and videos here? 📚",
+"Desempenho":"Performance","Estatísticas":"Statistics","+ Simulado":"+ Mock exam","+ Redação":"+ Essay","Horas totais":"Total hours","Melhor sequência":"Best streak","recorde":"record","Registros":"Logs","sessões":"sessions","Tempo de estudo · últimos 7 dias":"Study time · last 7 days","Por matéria":"By subject","Acerto":"Accuracy","Simulados":"Mock exams","+ Novo":"+ New","Redações":"Essays","+ Nova":"+ New","Nenhum simulado registrado.":"No mock exams logged.","Nenhuma redação registrada.":"No essays logged.",
+"Seu perfil":"Your profile","Curso e período":"Course & term","Suas matérias":"Your subjects","Vamos deixar o painel com a sua cara.":"Let's make the panel yours.","Como você se chama?":"What's your name?","Como te chamar?":"Address you as?","O que e quando você vai estudar.":"What and when you'll study.","Rótulo do período (opcional)":"Term label (optional)","Coloque as matérias que você estuda (dá pra mudar depois).":"Add the subjects you study (you can change later).","Escolha a cor e o modo que combinam com você.":"Pick the color and mode that suit you.",
+"Ex: Revisar capítulo 4":"e.g. Review chapter 4","Ex: Prova 1":"e.g. Test 1","Ex: Resumo de Biologia":"e.g. Biology summary","Ex: Sala 4":"e.g. Room 4","Ex: Poliedro, ENEM...":"e.g. Kaplan, SAT...","Ex: prova objetiva":"e.g. multiple choice","Ex: Mobilidade urbana":"e.g. Urban mobility","Ex: Citologia":"e.g. Cell biology","Ex: Medicina, ENEM, Concurso...":"e.g. Pre-med, SAT, Exam prep...","Ex: 5º período...":"e.g. Semester 5...","Ex: Medicina, ENEM...":"e.g. Pre-med, SAT...","Ex: 5º período":"e.g. Semester 5",
+"Remover esta aula?":"Remove this class?","Preencha as questões ou o tempo de estudo.":"Fill in the questions or the study time.","Remover esta matéria e seus dados?":"Remove this subject and its data?","Apagar TODOS os dados e recomeçar do zero?":"Erase ALL data and start over?","Isso vai substituir os dados atuais pelos do backup. Continuar?":"This will replace your current data with the backup. Continue?","Arquivo de backup inválido.":"Invalid backup file.","Não consegui salvar essa imagem (muito grande?). Tenta uma menor.":"Couldn't save that image (too large?). Try a smaller one."
+};
+function M(s){return lang==='en'&&EN[s]?EN[s]:s;}
+function regexTr(s){let m;
+  if(m=s.match(/^(\d+) dias?$/))return m[1]+' day'+(m[1]==='1'?'':'s');
+  if(s.match(/^(\d+) de (\d+) tarefas$/)){m=s.match(/^(\d+) de (\d+) tarefas$/);return m[1]+' of '+m[2]+' tasks';}
+  if(/ tarefas$/.test(s))return s.replace(/ tarefas$/,' tasks');
+  if(m=s.match(/^(\d+) de (\d+)$/))return m[1]+' of '+m[2];
+  if(m=s.match(/^(\d+)% de acerto$/))return m[1]+'% accuracy';
+  if(m=s.match(/^média de (\d+) notas?$/))return 'average of '+m[1]+' grade'+(m[1]==='1'?'':'s');
+  if(m=s.match(/^(\d+) faltas · pode faltar mais (\d+) de (\d+)$/))return m[1]+' absences · can miss '+m[2]+' more of '+m[3];
+  if(m=s.match(/^em (\d+)d$/))return 'in '+m[1]+'d';
+  if(m=s.match(/^Matéria (\d+)$/))return 'Subject '+m[1];
+  if(m=s.match(/^Altura da capa — (\d+)px$/))return 'Cover height — '+m[1]+'px';
+  return null;}
+let MO_obs=null;
+function translateAll(root){if(lang!=='en')return;root=root||document.body;if(MO_obs)MO_obs.disconnect();
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const ns=[];let n;while(n=w.nextNode())ns.push(n);
+  ns.forEach(nd=>{const raw=nd.nodeValue,s=raw.trim();if(!s)return;let r=EN[s];if(r==null)r=regexTr(s);if(r!=null&&r!==s)nd.nodeValue=raw.replace(s,r);});
+  if(root.querySelectorAll)root.querySelectorAll('[placeholder]').forEach(el=>{const s=el.getAttribute('placeholder');if(EN[s])el.setAttribute('placeholder',EN[s]);});
+  if(MO_obs)MO_obs.observe(document.body,{subtree:true,childList:true,characterData:true});}
+function openLangModal(){openModal('langModal');}
+function pickLang(l){S.pref.lang=l;
+  if(l==='en'){if(S.pref.brand===DEFAULT.pref.brand)S.pref.brand='My Study Panel';if(S.pref.frase===DEFAULT.pref.frase)S.pref.frase='Do today what your future self will thank you for.';}
+  save();location.reload();}
+function setLang(l){if(l===lang)return;pickLang(l);}
+
 /* ===== imagens (IndexedDB — cabe GIF grande) ===== */
 let IMG={photo:null,avatar:null};
 const IDB='painel_img';
@@ -596,7 +678,7 @@ function idbOpen(){return new Promise((res,rej)=>{const q=indexedDB.open(IDB,1);
 function idbSet(k,v){return idbOpen().then(db=>new Promise((res,rej)=>{const t=db.transaction('img','readwrite');t.objectStore('img').put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>rej(t.error);}));}
 function idbGet(k){return idbOpen().then(db=>new Promise(res=>{const t=db.transaction('img','readonly'),rq=t.objectStore('img').get(k);rq.onsuccess=()=>res(rq.result||null);rq.onerror=()=>res(null);})).catch(()=>null);}
 function idbDel(k){return idbOpen().then(db=>new Promise(res=>{const t=db.transaction('img','readwrite');t.objectStore('img').delete(k);t.oncomplete=()=>res();t.onerror=()=>res();})).catch(()=>{});}
-function setImg(kind,data){return idbSet(kind,data).then(()=>{IMG[kind]=data;return true;}).catch(()=>{alert('Não consegui salvar essa imagem (muito grande?). Tenta uma menor.');return false;});}
+function setImg(kind,data){return idbSet(kind,data).then(()=>{IMG[kind]=data;return true;}).catch(()=>{alert(M('Não consegui salvar essa imagem (muito grande?). Tenta uma menor.'));return false;});}
 function pickImg(input,onb,kind){const f=input.files[0];if(!f)return;
   const anim=/gif|webp|apng/i.test(f.type)||/\.(gif|webp|apng)$/i.test(f.name);const r=new FileReader();
   r.onload=e=>{const done=()=>{refreshHeader();if(onb)onbRender();else renderPrefs();};
@@ -642,15 +724,16 @@ const NAVS=[
   ['estatisticas','Estatísticas','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
   ['preferencias','Ajustes','<line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.2" fill="var(--sidebar)"/><circle cx="15" cy="12" r="2.2" fill="var(--sidebar)"/><circle cx="8" cy="17" r="2.2" fill="var(--sidebar)"/>'],
 ];
-function buildNav(){$('#nav').innerHTML=NAVS.map((n,i)=>`<button class="${i===0?'active':''}" data-v="${n[0]}" onclick="go('${n[0]}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${n[2]}</svg><span>${n[1]}</span></button>`).join('');}
+function buildNav(){$('#nav').innerHTML=NAVS.map((n,i)=>`<button class="${i===0?'active':''}" data-v="${n[0]}" onclick="go('${n[0]}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${n[2]}</svg><span>${navLabel(n[0])}</span></button>`).join('');}
 function go(v){$$('.view').forEach(x=>x.classList.remove('show'));$('#v-'+v).classList.add('show');
   $$('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));
   ({inicio:renderInicio,cronograma:renderCrono,metas:renderMetas,revisoes:renderRev,calendario:renderCal,aulas:renderAulas,boletim:renderBoletim,materiais:renderBib,estatisticas:renderStats,preferencias:renderPrefs}[v]||(()=>{}))();
-  window.scrollTo({top:0,behavior:'smooth'});}
+  translateAll();window.scrollTo({top:0,behavior:'smooth'});}
 
 let selDate=new Date();selDate.setHours(0,0,0,0);
 const greetWord=()=>({f:'Bem-vinda',m:'Bem-vindo',n:'Bem-vinde'}[S.pref.genero]||'Bem-vindo');
-const timeGreet=()=>{const h=new Date().getHours();return h<12?['Bom dia','☀️']:h<18?['Boa tarde','🌤️']:['Boa noite','🌙'];};
+const timeGreet=()=>{const h=new Date().getHours(),i=h<12?0:h<18?1:2;
+  return (lang==='en'?[['Good morning','☀️'],['Good afternoon','🌤️'],['Good evening','🌙']]:[['Bom dia','☀️'],['Boa tarde','🌤️'],['Boa noite','🌙']])[i];};
 function renderBannerArt(){const el=$('#bannerArt'),banner=document.querySelector('.banner'),cover=$('#bannerCover');
   if(IMG.photo){banner.classList.add('hasphoto');cover.innerHTML=`<img src="${IMG.photo}" alt="">`;el.innerHTML='';return;}
   banner.classList.remove('hasphoto');cover.innerHTML='';
@@ -664,17 +747,19 @@ function renderBannerArt(){const el=$('#bannerArt'),banner=document.querySelecto
   </svg>`;}
 function refreshHeader(){const p=S.pref,now=new Date();
   document.documentElement.style.setProperty('--bannerH',(p.bannerH||170)+'px');
-  $('#brandName').textContent=p.brand;$('#brandCourse').textContent=p.course;$('#brandHi').textContent=greetWord()+' ao';
+  const en=lang==='en';
+  $('#brandName').textContent=p.brand;$('#brandCourse').textContent=p.course;$('#brandHi').textContent=en?'Welcome to':greetWord()+' ao';
   const av=$('#brandAv');if(IMG.avatar){av.src=IMG.avatar;av.style.display='block';}else av.style.display='none';
-  const[gw,gi]=timeGreet();$('#greet').textContent=`${gw}, ${p.name||'Estudante'}! ${gi}`;$('#frase').textContent=p.frase;
-  if($('#phTag')){$('#phTag').textContent=[p.course,p.periodLabel].filter(Boolean).join(' · ')||'Painel de Estudos';
-    if(p.periodStart&&p.periodEnd){const dd=daysBetween(todayK(),p.periodStart);
-      $('#phSub').textContent=`${p.periodLabel||'Período'}: ${fmtBR(p.periodStart)} a ${fmtBR(p.periodEnd)} · ${dd>0?'começa em '+dd+' dias':(dd===0?'começa hoje':'em andamento')}`;
-    }else $('#phSub').textContent='Defina as datas do seu período na aba Ajustes.';}
-  $('#tcDate').textContent=now.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'short'}).replace('.','');
-  if(p.periodStart){const dd=daysBetween(todayK(),p.periodStart);$('#tcDays').textContent=dd>0?`faltam ${dd} dias`:(p.periodLabel||'em andamento');}
-  else $('#tcDays').textContent=p.periodLabel||'sem período';
-  renderBannerArt();}
+  const[gw,gi]=timeGreet();$('#greet').textContent=`${gw}, ${p.name||(en?'Student':'Estudante')}! ${gi}`;$('#frase').textContent=p.frase;
+  if($('#phTag')){$('#phTag').textContent=[p.course,p.periodLabel].filter(Boolean).join(' · ')||(en?'Study Panel':'Painel de Estudos');
+    if(p.periodStart&&p.periodEnd){const dd=daysBetween(todayK(),p.periodStart),lbl=p.periodLabel||(en?'Term':'Período');
+      const when=en?(dd>0?'starts in '+dd+' days':(dd===0?'starts today':'in progress')):(dd>0?'começa em '+dd+' dias':(dd===0?'começa hoje':'em andamento'));
+      $('#phSub').textContent=`${lbl}: ${fmtBR(p.periodStart)} ${en?'to':'a'} ${fmtBR(p.periodEnd)} · ${when}`;
+    }else $('#phSub').textContent=en?'Set your term dates in Settings.':'Defina as datas do seu período na aba Ajustes.';}
+  $('#tcDate').textContent=now.toLocaleDateString(LOC(),{weekday:'long',day:'2-digit',month:'short'}).replace('.','');
+  if(p.periodStart){const dd=daysBetween(todayK(),p.periodStart);$('#tcDays').textContent=dd>0?(en?dd+' days left':`faltam ${dd} dias`):(p.periodLabel||(en?'in progress':'em andamento'));}
+  else $('#tcDays').textContent=p.periodLabel||(en?'no term':'sem período');
+  renderBannerArt();translateAll();}
 
 function fillMateriaSelects(){const opts=S.materias.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join('');
   ['#tMateria','#gMateria','#bMateria','#aMateria','#lMateria','#rvMateria'].forEach(s=>{if($(s))$(s).innerHTML=opts;});
@@ -695,7 +780,7 @@ function streak(){const set=new Set(S.logs.map(l=>l.date));let s=0,d=new Date();
 function bestStreak(){const ds=[...new Set(S.logs.map(l=>l.date))].sort();if(!ds.length)return 0;let best=1,cur=1;
   for(let i=1;i<ds.length;i++){if(daysBetween(ds[i-1],ds[i])===1)cur++;else cur=1;best=Math.max(best,cur);}return best;}
 function week7(){const out=[];const t=new Date();t.setHours(0,0,0,0);
-  for(let i=6;i>=0;i--){const d=new Date(t);d.setDate(t.getDate()-i);const k=iso(d);out.push({k,wd:WD[d.getDay()],min:sum(logsOn(k),l=>l.min)});}return out;}
+  for(let i=6;i>=0;i--){const d=new Date(t);d.setDate(t.getDate()-i);const k=iso(d);out.push({k,wd:wd(d.getDay()),min:sum(logsOn(k),l=>l.min)});}return out;}
 function todayMetas(){const k=todayK(),L=logsOn(k);
   return{questoes:sum(L.filter(l=>l.tipo==='questoes'||l.tipo==='revisao'),l=>l.q),aulas:L.filter(l=>l.tipo==='aula').length,
     foco:+(sum(L,l=>l.min)/60).toFixed(1),flashcards:sum(L.filter(l=>l.tipo==='flashcards'),l=>l.q)};}
@@ -710,7 +795,7 @@ function renderInicio(){const el=$('#v-inicio'),k=todayK();
   const w=week7(),maxW=Math.max(1,...w.map(x=>x.min));
   const st=streak();
   const wdSet=new Set(S.logs.map(l=>l.date));
-  const last7=[];{const t=new Date();t.setHours(0,0,0,0);for(let i=6;i>=0;i--){const d=new Date(t);d.setDate(t.getDate()-i);last7.push({wd:WD[d.getDay()],k:iso(d),today:iso(d)===k});}}
+  const last7=[];{const t=new Date();t.setHours(0,0,0,0);for(let i=6;i>=0;i--){const d=new Date(t);d.setDate(t.getDate()-i);last7.push({wd:wd(d.getDay()),k:iso(d),today:iso(d)===k});}}
   const topMat=S.materias.map(m=>({m,q:sum(S.logs.filter(l=>l.mid===m.id&&(l.tipo==='questoes'||l.tipo==='revisao')),l=>l.q)})).filter(x=>x.q>0).sort((a,b)=>b.q-a.q).slice(0,5);
   const maxQ=Math.max(1,...topMat.map(x=>x.q));
   const recent=[...S.logs].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).slice(0,6);
@@ -746,7 +831,7 @@ function renderInicio(){const el=$('#v-inicio'),k=todayK();
 
   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b>Estudos recentes</b><button class="sbtn ghost" style="padding:7px 12px" onclick="go('estatisticas')">Ver tudo →</button></div>
     ${recent.length?`<div class="tbl"><table class="rt"><tr><th>Data</th><th>Matéria</th><th>Tipo</th><th>Questões</th><th>Acertos</th><th>Tempo</th></tr>
-    ${recent.map(l=>`<tr><td>${fmtBR(l.date)}</td><td>${esc(mat(l.mid).nome)}</td><td>${TIPOS[l.tipo]||l.tipo}</td><td>${l.q||'—'}</td><td>${l.tipo==='questoes'||l.tipo==='revisao'?(l.ac||0):'—'}</td><td>${l.min?l.min+' min':'—'}</td></tr>`).join('')}</table></div>`
+    ${recent.map(l=>`<tr><td>${fmtBR(l.date)}</td><td>${esc(mat(l.mid).nome)}</td><td>${tipo(l.tipo)}</td><td>${l.q||'—'}</td><td>${l.tipo==='questoes'||l.tipo==='revisao'?(l.ac||0):'—'}</td><td>${l.min?l.min+' min':'—'}</td></tr>`).join('')}</table></div>`
     :'<div class="empty">Nenhum registro ainda. Toque em "Registrar" pra começar ✍️</div>'}</div>`;}
 
 /* ===== CRONOGRAMA ===== */
@@ -757,7 +842,7 @@ function progress(){const t=S.tasks.filter(x=>x.type!=='prova'),d=t.filter(x=>x.
 function dstrip(){let h='<div class="strip">';const base=new Date(selDate);base.setDate(base.getDate()-3);
   for(let i=0;i<16;i++){const d=new Date(base);d.setDate(base.getDate()+i);const k=iso(d);
     const has=S.tasks.some(t=>t.date===k),sel=k===iso(selDate);
-    h+=`<div class="dcell ${sel?'sel':''}" onclick="pick('${k}')"><small>${WD[d.getDay()]}</small><b>${String(d.getDate()).padStart(2,'0')}</b>${has?'<span class="dot"></span>':''}</div>`;}
+    h+=`<div class="dcell ${sel?'sel':''}" onclick="pick('${k}')"><small>${wd(d.getDay())}</small><b>${String(d.getDate()).padStart(2,'0')}</b>${has?'<span class="dot"></span>':''}</div>`;}
   return h+'</div>';}
 function pick(k){selDate=new Date(k+'T00:00');renderCrono();}
 function dayMove(n){selDate.setDate(selDate.getDate()+n);renderCrono();}
@@ -770,7 +855,7 @@ function taskHTML(t){const m=mat(t.mid);
 function renderCrono(){progress();const fm=$('#filterMateria').value;let body='';
   if(mode==='dia'){const k=iso(selDate);let list=S.tasks.filter(t=>t.date===k);if(fm)list=list.filter(t=>t.mid===fm);
     list.sort((a,b)=>(a.type==='prova')-(b.type==='prova'));const isToday=k===todayK();
-    const lbl=selDate.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
+    const lbl=selDate.toLocaleDateString(LOC(),{weekday:'long',day:'2-digit',month:'long'});
     body=`<div class="card daycard"><h4 class="serif">${lbl}${isToday?'<span class="badge">hoje</span>':''}<span class="daynav"><button onclick="dayMove(-1)">‹</button><button onclick="goToday()">Hoje</button><button onclick="dayMove(1)">›</button></span></h4>
       ${dstrip()}<div class="tasks">${list.length?list.map(taskHTML).join(''):'<div class="empty">Dia livre por aqui. Aproveita ou já adianta algo 😌</div>'}</div>
       <button class="addbtn" style="margin-top:14px" onclick="openTaskModal('${k}')">+ Adicionar tarefa</button></div>`;
@@ -792,7 +877,7 @@ function toggle(id){const t=S.tasks.find(x=>x.id===id);if(t){t.done=!t.done;save
 function delTask(id){S.tasks=S.tasks.filter(x=>x.id!==id);save();renderCrono();if($('#v-calendario').classList.contains('show'))renderCal();}
 
 /* ===== MODALS basics ===== */
-function openModal(id){$('#'+id).classList.add('open');}
+function openModal(id){$('#'+id).classList.add('open');translateAll($('#'+id));}
 function closeModal(id){$('#'+id).classList.remove('open');}
 function openTaskModal(date,type){fillMateriaSelects();$('#tTitle').value='';$('#tDate').value=date||iso(selDate);$('#tType').value=type||'tarefa';openModal('taskModal');setTimeout(()=>$('#tTitle').focus(),50);}
 function saveTask(){const title=$('#tTitle').value.trim();if(!title)return $('#tTitle').focus();
@@ -808,18 +893,18 @@ function saveBib(){const t=$('#bTitle').value.trim();if(!t)return $('#bTitle').f
 function openAula(dia,hour){fillMateriaSelects();$('#aDia').value=dia||1;$('#aIni').value=(hour!=null?String(hour).padStart(2,'0'):'08')+':00';$('#aFim').value=(hour!=null?String(hour+2).padStart(2,'0'):'10')+':00';$('#aSala').value='';openModal('aulaModal');}
 function saveAula(){const ini=$('#aIni').value,fim=$('#aFim').value;if(!ini||!fim)return;
   S.aulas.push({id:uid(),dia:parseInt($('#aDia').value),ini,fim,mid:$('#aMateria').value,sala:$('#aSala').value.trim()});save();closeModal('aulaModal');renderAulas();}
-function rmAula(id){if(!confirm('Remover esta aula?'))return;S.aulas=S.aulas.filter(x=>x.id!==id);save();renderAulas();}
+function rmAula(id){if(!confirm(M('Remover esta aula?')))return;S.aulas=S.aulas.filter(x=>x.id!==id);save();renderAulas();}
 
 /* ===== REGISTRAR (log) ===== */
 let logTipo='questoes';
 function openLog(){fillMateriaSelects();$('#lDate').value=todayK();$('#lQ').value='';$('#lA').value='';$('#lMin').value='';logTipo='questoes';drawLogTipos();openModal('logModal');}
-function drawLogTipos(){$('#logTipos').innerHTML=Object.entries(TIPOS).map(([k,v])=>`<div class="chipt ${k===logTipo?'on':''}" onclick="setLogTipo('${k}')">${v}</div>`).join('');
-  const qLab=logTipo==='flashcards'?'Flashcards':logTipo==='leitura'||logTipo==='aula'?'Itens (opcional)':'Questões';
+function drawLogTipos(){$('#logTipos').innerHTML=Object.keys(TIPOS).map(k=>`<div class="chipt ${k===logTipo?'on':''}" onclick="setLogTipo('${k}')">${tipo(k)}</div>`).join('');
+  const qLab=logTipo==='flashcards'?(lang==='en'?'Flashcards':'Flashcards'):logTipo==='leitura'||logTipo==='aula'?(lang==='en'?'Items (optional)':'Itens (opcional)'):(lang==='en'?'Questions':'Questões');
   $('#lQLabel').textContent=qLab;$('#lACol').style.display=(logTipo==='questoes'||logTipo==='revisao')?'':'none';
   $('#lQARow').style.gridTemplateColumns=(logTipo==='questoes'||logTipo==='revisao')?'1fr 1fr':'1fr';}
 function setLogTipo(k){logTipo=k;drawLogTipos();}
 function saveLog(){const q=parseInt($('#lQ').value)||0,a=parseInt($('#lA').value)||0,min=parseInt($('#lMin').value)||0;
-  if(!q&&!min)return alert('Preencha as questões ou o tempo de estudo.');
+  if(!q&&!min)return alert(M('Preencha as questões ou o tempo de estudo.'));
   S.logs.push({id:uid(),date:$('#lDate').value||todayK(),mid:$('#lMateria').value,tipo:logTipo,q,ac:Math.min(a,q||a),min});
   save();closeModal('logModal');if($('#v-inicio').classList.contains('show'))renderInicio();if($('#v-estatisticas').classList.contains('show'))renderStats();if($('#v-metas').classList.contains('show'))renderMetas();}
 
@@ -885,7 +970,7 @@ function renderRev(){const t=todayK();
 /* ===== CALENDÁRIO ===== */
 let calRef=new Date();calRef.setDate(1);
 function calMove(n){calRef.setMonth(calRef.getMonth()+n);renderCal();}
-function renderCal(){$('#calTitle').textContent=MO[calRef.getMonth()]+' '+calRef.getFullYear();
+function renderCal(){$('#calTitle').textContent=mo(calRef.getMonth())+' '+calRef.getFullYear();
   const first=new Date(calRef.getFullYear(),calRef.getMonth(),1),start=new Date(first);start.setDate(1-first.getDay());
   const t=todayK();let html='';
   for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d);
@@ -904,12 +989,12 @@ function renderAulas(){const dias=[[1,'Segunda'],[2,'Terça'],[3,'Quarta'],[4,'Q
 
 /* ===== BOLETIM ===== */
 function renderBoletim(){const meta=S.pref.meta,pct=S.pref.faltaPct;
-  $('#boletimSub').textContent=`Meta de nota: ${String(meta).replace('.',',')} · Limite de ${pct}% de faltas.`;
+  $('#boletimSub').textContent=lang==='en'?`Grade goal: ${meta} · Absence limit ${pct}%.`:`Meta de nota: ${String(meta).replace('.',',')} · Limite de ${pct}% de faltas.`;
   $('#notasGrid').innerHTML=S.materias.map(m=>{const g=S.grades[m.id]||[],med=g.length?g.reduce((a,b)=>a+b.nota,0)/g.length:null;
     const col=med===null?'var(--muted)':(med>=meta?'var(--ok)':(med>=meta-2?'var(--warn)':'var(--bad)'));
     return `<div class="mcard"><div class="mh"><span class="swatch" style="background:${m.color}"></span><h5>${esc(m.nome)}</h5></div>
-      <div class="big" style="color:${col}">${med===null?'–':med.toFixed(1).replace('.',',')}</div><div class="lbl">${g.length?'média de '+g.length+' nota'+(g.length>1?'s':''):'sem notas'}</div>
-      <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px">${g.map((x,i)=>`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted)"><span>${esc(x.nome)}</span><b style="color:${x.nota>=meta?'var(--ok)':(x.nota>=meta-2?'var(--warn)':'var(--bad)')}">${x.nota.toFixed(1).replace('.',',')} <button onclick="rmGrade('${m.id}',${i})" style="border:0;background:none;color:var(--muted);cursor:pointer">×</button></b></div>`).join('')||'<span style="color:var(--muted);font-size:13px">Nenhuma nota lançada.</span>'}</div></div>`;}).join('');
+      <div class="big" style="color:${col}">${med===null?'–':decs(med.toFixed(1))}</div><div class="lbl">${g.length?'média de '+g.length+' nota'+(g.length>1?'s':''):'sem notas'}</div>
+      <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px">${g.map((x,i)=>`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted)"><span>${esc(x.nome)}</span><b style="color:${x.nota>=meta?'var(--ok)':(x.nota>=meta-2?'var(--warn)':'var(--bad)')}">${decs(x.nota.toFixed(1))} <button onclick="rmGrade('${m.id}',${i})" style="border:0;background:none;color:var(--muted);cursor:pointer">×</button></b></div>`).join('')||'<span style="color:var(--muted);font-size:13px">Nenhuma nota lançada.</span>'}</div></div>`;}).join('');
   $('#faltasList').innerHTML=S.materias.map(m=>{const f=S.faltas[m.id]||{count:0,total:40},limit=Math.floor(f.total*pct/100),left=limit-f.count,danger=left<=2;
     return `<div class="listrow"><div class="ic" style="background:${m.color}22;color:${m.color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
       <div><b>${esc(m.nome)}</b><div class="sm" style="color:${danger?'var(--bad)':'var(--muted)'}">${f.count} faltas · pode faltar mais ${left<0?0:left} de ${limit}</div></div>
@@ -962,6 +1047,8 @@ function renderPrefs(){const p=S.pref;
   $('#pCourse').value=p.course;$('#pPeriod').value=p.periodLabel;$('#pStart').value=p.periodStart;$('#pEnd').value=p.periodEnd;
   $('#pMeta').value=p.meta;$('#pFalta').value=p.faltaPct;$('#darkTog').classList.toggle('on',p.dark);
   if($('#pBannerH')){$('#pBannerH').value=p.bannerH||170;$('#bhVal').textContent=(p.bannerH||170)+'px';}
+  if($('#genField'))$('#genField').style.display=lang==='en'?'none':'';
+  if($('#langSeg'))$$('#langSeg button').forEach((b,i)=>b.classList.toggle('on',(i===0?'pt':'en')===lang));
   const pa=$('#prefAvatar');if(pa)pa.outerHTML=IMG.avatar?`<img id="prefAvatar" src="${IMG.avatar}" alt="" style="border-radius:50%">`:`<span id="prefAvatar" class="ph" style="border-radius:50%">👤</span>`;
   const ph=$('#prefPhoto');if(ph)ph.outerHTML=IMG.photo?`<img id="prefPhoto" src="${IMG.photo}" alt="">`:`<span id="prefPhoto" class="ph">🖼️</span>`;
   $('#swatches').innerHTML=PRESETS.map(c=>`<div class="sw ${c.toLowerCase()===p.theme.toLowerCase()?'sel':''}" style="background:${c}" onclick="setTheme('${c}')"></div>`).join('')
@@ -975,21 +1062,21 @@ function renderMatEditor(sel){sel=sel||'#matEditor';if(!$(sel))return;$(sel).inn
 function refreshMats(){renderMatEditor('#matEditor');renderMatEditor('#onbMat');fillMateriaSelects();}
 function renameMat(id,v){const m=S.materias.find(x=>x.id===id);if(m){m.nome=v;save();fillMateriaSelects();}}
 function recolorMat(id,v){const m=S.materias.find(x=>x.id===id);if(m){m.color=v;save();}}
-function addMat(){const id=uid();S.materias.push({id,nome:'Nova matéria',color:PRESETS[S.materias.length%PRESETS.length]});
+function addMat(){const id=uid();S.materias.push({id,nome:lang==='en'?'New subject':'Nova matéria',color:PRESETS[S.materias.length%PRESETS.length]});
   S.grades[id]=[];S.faltas[id]={count:0,total:40};save();refreshMats();}
-function rmMat(id){if(S.materias.length<=1)return;if(!confirm('Remover esta matéria e seus dados?'))return;
+function rmMat(id){if(S.materias.length<=1)return;if(!confirm(M('Remover esta matéria e seus dados?')))return;
   S.materias=S.materias.filter(m=>m.id!==id);delete S.grades[id];delete S.faltas[id];
   S.tasks=S.tasks.filter(t=>t.mid!==id);S.biblioteca=S.biblioteca.filter(b=>b.mid!==id);S.aulas=S.aulas.filter(a=>a.mid!==id);
   S.logs=S.logs.filter(l=>l.mid!==id);S.revisoes=S.revisoes.filter(r=>r.mid!==id);save();refreshMats();}
-function resetAll(){if(!confirm('Apagar TODOS os dados e recomeçar do zero?'))return;try{localStorage.removeItem(KEY);}catch(e){}idbDel('photo');idbDel('avatar');setTimeout(()=>location.reload(),150);}
+function resetAll(){if(!confirm(M('Apagar TODOS os dados e recomeçar do zero?')))return;try{localStorage.removeItem(KEY);}catch(e){}idbDel('photo');idbDel('avatar');setTimeout(()=>location.reload(),150);}
 function exportData(){const data=Object.assign({},S,{__img:{photo:IMG.photo,avatar:IMG.avatar}});const blob=new Blob([JSON.stringify(data)],{type:'application/json'});const u=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=u;a.download='meu-painel-estudos-backup.json';a.click();URL.revokeObjectURL(u);}
 function importData(input){const f=input.files[0];if(!f)return;const r=new FileReader();
   r.onload=e=>{try{const d=JSON.parse(e.target.result);if(!d||!d.pref||!d.materias)throw 0;
-    if(!confirm('Isso vai substituir os dados atuais pelos do backup. Continuar?'))return;
+    if(!confirm(M('Isso vai substituir os dados atuais pelos do backup. Continuar?')))return;
     const img=d.__img||{};delete d.__img;S=d;save();
     Promise.resolve().then(()=>img.photo?idbSet('photo',img.photo):idbDel('photo')).then(()=>img.avatar?idbSet('avatar',img.avatar):idbDel('avatar')).then(()=>location.reload());
-  }catch(err){alert('Arquivo de backup inválido.');}};r.readAsText(f);}
+  }catch(err){alert(M('Arquivo de backup inválido.'));}};r.readAsText(f);}
 
 /* ===== ONBOARDING ===== */
 const ONB=[{t:'Seu perfil',f:'perfil'},{t:'Curso e período',f:'curso'},{t:'Suas matérias',f:'materias'},{t:'Aparência',f:'tema'}];
@@ -997,7 +1084,8 @@ let onbStep=0;
 function openOnb(){onbStep=0;onbRender();openModal('onbModal');}
 function onbRender(){const p=S.pref,s=ONB[onbStep];
   $('#onbTitle').textContent=s.t;$('#onbDots').innerHTML=ONB.map((_,i)=>`<i class="${i===onbStep?'on':''}"></i>`).join('');
-  $('#onbBack').style.visibility=onbStep===0?'hidden':'visible';$('#onbNext').textContent=onbStep===ONB.length-1?'Começar a usar':'Próximo';
+  $('#onbBack').style.visibility=onbStep===0?'hidden':'visible';$('#onbBack').textContent=lang==='en'?'Back':'Voltar';
+  $('#onbNext').textContent=onbStep===ONB.length-1?(lang==='en'?'Start using':'Começar a usar'):(lang==='en'?'Next':'Próximo');
   let b='';
   if(s.f==='perfil'){
     const pa=IMG.avatar?`<img src="${IMG.avatar}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:1px solid var(--line)">`:'<span class="ph" style="border-radius:50%">👤</span>';
@@ -1007,7 +1095,7 @@ function onbRender(){const p=S.pref,s=ONB[onbStep];
     <div class="field"><label>Foto de capa (banner) — pode ser GIF</label><div class="photopick">${ph}<label class="sbtn ghost" style="cursor:pointer">Escolher<input type="file" accept="image/*" style="display:none" onchange="pickImg(this,true,'photo')"></label>${IMG.photo?`<button class="sbtn danger" onclick="removeImg('photo',true)">Remover</button>`:''}</div></div>
     ${IMG.photo?`<div class="field"><label>Altura da capa — ${p.bannerH||170}px</label><input type="range" min="120" max="400" step="10" value="${p.bannerH||170}" oninput="setBannerH(this.value)"></div>`:''}
     <div class="field"><label>Como você se chama?</label><input value="${esc(p.name)}" oninput="S.pref.name=this.value;save()" placeholder="Seu nome"></div>
-    <div class="field"><label>Como te chamar?</label><select onchange="S.pref.genero=this.value;save()">${[['f','Bem-vinda (feminino)'],['m','Bem-vindo (masculino)'],['n','Bem-vinde (neutro)']].map(([v,l])=>`<option value="${v}" ${p.genero===v?'selected':''}>${l}</option>`).join('')}</select></div>`;
+    ${lang==='en'?'':`<div class="field"><label>Como te chamar?</label><select onchange="S.pref.genero=this.value;save()">${[['f','Bem-vinda (feminino)'],['m','Bem-vindo (masculino)'],['n','Bem-vinde (neutro)']].map(([v,l])=>`<option value="${v}" ${p.genero===v?'selected':''}>${l}</option>`).join('')}</select></div>`}`;
   } else if(s.f==='curso'){b=`<div class="onbsub">O que e quando você vai estudar.</div>
     <div class="field"><label>Curso / área de estudo</label><input value="${esc(p.course)}" oninput="S.pref.course=this.value;save()" placeholder="Ex: Medicina, ENEM..."></div>
     <div class="field"><label>Rótulo do período (opcional)</label><input value="${esc(p.periodLabel)}" oninput="S.pref.periodLabel=this.value;save()" placeholder="Ex: 5º período"></div>
@@ -1019,16 +1107,19 @@ function onbRender(){const p=S.pref,s=ONB[onbStep];
     <div class="field"><div class="swatches" id="onbSw"></div></div>`;}
   $('#onbBody').innerHTML=`<div class="onbstep">${b}</div>`;
   if(s.f==='materias')renderMatEditor('#onbMat');
-  if(s.f==='tema')drawOnbSw();}
+  if(s.f==='tema')drawOnbSw();
+  translateAll($('#onbModal'));}
 function drawOnbSw(){if(!$('#onbSw'))return;$('#onbSw').innerHTML=PRESETS.map(c=>`<div class="sw ${c.toLowerCase()===S.pref.theme.toLowerCase()?'sel':''}" style="background:${c}" onclick="onbPick('${c}')"></div>`).join('')
   +`<label class="sw-custom"><input type="color" value="${S.pref.theme}" oninput="onbPick(this.value)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></label>`;}
 function onbPick(c){S.pref.theme=c;applyTheme(c);save();drawOnbSw();}
 function onbNav(d){if(onbStep===ONB.length-1&&d>0)return finishOnb();onbStep=Math.max(0,Math.min(ONB.length-1,onbStep+d));onbRender();}
-function finishOnb(){if(!S.pref.name.trim())S.pref.name='Estudante';S.pref.onboarded=true;save();closeModal('onbModal');refreshHeader();fillMateriaSelects();renderInicio();}
+function finishOnb(){if(!S.pref.name.trim())S.pref.name=lang==='en'?'Student':'Estudante';S.pref.onboarded=true;save();closeModal('onbModal');refreshHeader();fillMateriaSelects();renderInicio();}
 
 applyTheme(S.pref.theme||'#C06A52');
-buildNav();fillMateriaSelects();refreshHeader();renderInicio();
-if(!S.pref.onboarded)openOnb();
+buildNav();fillMateriaSelects();refreshHeader();renderInicio();translateAll();
+if(lang==='en'){MO_obs=new MutationObserver(()=>translateAll());MO_obs.observe(document.body,{subtree:true,childList:true,characterData:true});}
+if(!S.pref.lang)openLangModal();
+else if(!S.pref.onboarded)openOnb();
 setInterval(refreshHeader,30000);
 window.addEventListener('click',e=>{if(e.target.classList.contains('modal')&&e.target.id!=='onbModal')e.target.classList.remove('open');});
 (async function loadImgs(){
@@ -1039,6 +1130,7 @@ window.addEventListener('click',e=>{if(e.target.classList.contains('modal')&&e.t
   refreshHeader();
   if($('#onbModal').classList.contains('open'))onbRender();
   if($('#v-inicio').classList.contains('show'))renderInicio();
+  translateAll();
 })();
 </script>
 </body>
